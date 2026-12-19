@@ -9,7 +9,7 @@ footer{margin-top:26px;font-size:14px;color:#a39877}.grid{display:grid;grid-temp
 .tabs{display:flex;border:1px solid #6d5f42;border-radius:999px;margin:0 0 16px;overflow:hidden}.tabs button{border:0;border-radius:0;color:#cdbb92;min-height:48px}.tabs button[aria-pressed=true]{background:#2b2415;color:#ffe9bd}#cv{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 44px #e7c48033}video{display:block;width:100%;aspect-ratio:9/16;border-radius:10px;background:#000;box-shadow:0 0 44px #e7c48033}button.main{background:#e7c480;color:#1a140a}button:disabled{opacity:.6}[hidden]{display:none!important}
 small{font-size:11px;opacity:.7}
 </style></head><body><main id="m"></main>
-<script src="melody.js"></script>
+<script src="melody.js?2"></script>
 <script>
 const A={e:['Belonging','Becoming','Authenticity','Fulfilment','Renewal','Acceptance','Giving','Togetherness','Remembrance','Peace'],z:['歸屬','成為','真我','圓滿','新生','接納','給予','相伴','銘記','平靜']};
 const T={e:{h:'Press and hold the picture, or use the button.',hv:'Tap play to hear the music of this world.',p:'Picture',v:'With music',sp:'Save picture',sv:'Save video',r:'Share',w:'Preparing…',a:'Ready. Tap again',f:'Thank you for climbing the tower.',mp:'Play my melody',ms:'Stop',ml:'Loading the sound…',mh:'You played this in the tower. Turn the sound on.',mx:'The sound did not load. Tap again.',mk:'Keep this page to hear it again.',g:'Ten wishes'},
@@ -28,7 +28,7 @@ async function melody(d,me){            // Music Mode: the visitor's own melody,
  const t=T[d.l],m=$('m');document.documentElement.lang=d.l==='z'?'zh-Hant':'en';
  m.innerHTML=`<canvas id="cv" width="1080" height="1920" role="img" aria-label="Tower of Frames — ${d.l==='z'?'你的旋律':'Your Melody'}"></canvas><p id="h" aria-live="polite">${t.mh}</p><div class="row"><button class="main" id="pl">♪ ${t.mp}</button></div><div class="row" style="margin-top:12px"><button id="sv">${t.sp}</button><button id="sh" hidden>${t.r}</button></div><footer>${t.mk}<br>${t.f}<br><small>印章 Seal script: 崇羲篆體 (CC BY-ND 3.0 TW)</small></footer>`;scrollTo(0,0);
  const base=await stamped(`cards/M${d.l}.jpg`,d.hhmm,true);if(me!==turn)return;
- const c=$('cv'),x=c.getContext('2d');Melody.layout(d);x.drawImage(base,0,0);Melody.draw(x,d,base,Infinity);
+ const c=$('cv'),x=c.getContext('2d');Melody.warm(d);Melody.layout(d);x.drawImage(base,0,0);Melody.draw(x,d,base,Infinity);
  const full=document.createElement('canvas');full.width=1080;full.height=1920;full.getContext('2d').drawImage(c,0,0);
  const f=new File([await new Promise(k=>full.toBlob(k,'image/jpeg',.92))],'Tower_of_Frames_melody.jpg',{type:'image/jpeg'});if(me!==turn)return;
  const share=!!(navigator.canShare&&navigator.canShare({files:[f]})),go=()=>navigator.share({files:[f]}).catch(()=>{});

@@ -28,8 +28,9 @@ function draw(x,d,base,t){            // t = Infinity: the finished constellatio
  const put=(s,X,Y,k)=>{const r=84*k;x.drawImage(s,X-r,Y-r,2*r,2*r)};
  for(const[X,Y,s,f]of d.P)t>=s?put(star(f),X,Y,1+(t===Infinity?0:.75*Math.exp(-(t-s)*2.4))):put(star(-1),X,Y,.5);x.globalCompositeOperation='source-over'}
 // ---- sound
-let ctx,out,live=[];const buf={};
-const get=n=>buf[n]||(buf[n]=fetch(`sound/${n}.mp3`).then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).then(a=>new Promise((k,x)=>ctx.decodeAudioData(a,k,x))).then(b=>{const c=b.getChannelData(0),m=Math.floor(.4*b.sampleRate);let i=0;while(i<m&&Math.abs(c[i])<.25)i++;return{b,o:i<m?i/b.sampleRate-.1:0}}).catch(e=>{delete buf[n];throw e}));
+let ctx,out,live=[];const buf={},raw={};
+const bytes=n=>raw[n]||(raw[n]=fetch(`sound/${n}.mp3`).then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).catch(e=>{delete raw[n];throw e}));
+const get=n=>buf[n]||(buf[n]=bytes(n).then(a=>new Promise((k,x)=>ctx.decodeAudioData(a.slice(0),k,x))).then(b=>{const c=b.getChannelData(0),m=Math.floor(.4*b.sampleRate);let i=0;while(i<m&&Math.abs(c[i])<.25)i++;return{b,o:i<m?i/b.sampleRate-.1:0}}).catch(e=>{delete buf[n];throw e}));
 const need=d=>[...new Set([...d.acts.map(a=>'w'+(a>>1)+'ab'[a&1]),...(d.acts.length?[]:['w9a']),...d.loops.concat(d.notes).map(n=>file(d,n)[0])])];
 function plan(d){            // every note that sounds: [time, file, slot, loudness, speed]
  const r=d.notes.map(n=>[n.t,...file(d,n),.52,1]),a=d.acts.length?d.acts.map(v=>v>>1):[9],ks=[...new Set(a.map(i=>[0,1,3,7,9].includes(i)?0:1))],v=.28*(4/Math.max(4,d.loops.length))**.4;
@@ -42,5 +43,6 @@ async function play(d){const b={};await Promise.all(need(d).map(async n=>b[n]=aw
  (d.acts.length?d.acts.map((a,j)=>['w'+(a>>1)+'ab'[a&1],[.475,.29,.20][j]]):[['w9a',.215]]).forEach(([n,v])=>src(n,t0,d.pos,0,v,1,true).stop(t0+d.T+.05));
  for(const[t,n,k,v,sp]of plan(d))src(n,t0+t,2.9*k,2.8,v,sp);return t0}
 function unlock(){if(!ctx){ctx=new(window.AudioContext||webkitAudioContext);out=ctx.createGain();out.gain.value=.85;const c=ctx.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=6;out.connect(c).connect(ctx.destination)}try{navigator.audioSession.type='playback'}catch(e){}return ctx.resume()}
-window.Melody={decode,layout,draw,play,stop,unlock,plan,now:()=>ctx.currentTime,_out:()=>out,_ctx:()=>ctx,_buf:buf};
+const warm=d=>need(d).forEach(n=>bytes(n).catch(()=>{}));            // the sound comes while the card is being looked at
+window.Melody={warm,decode,layout,draw,play,stop,unlock,plan,now:()=>ctx.currentTime,_out:()=>out,_ctx:()=>ctx,_buf:buf};
 })();
