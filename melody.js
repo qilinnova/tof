@@ -22,27 +22,34 @@ function layout(d){const p=d.notes.map(n=>N[n.f][n.i]),lo=Math.min(...p),hi=Math
  const v=d.line=document.createElement('canvas');v.width=1080;v.height=1000;const x=v.getContext('2d'),P=d.P;x.lineJoin='round';
  const path=()=>{x.beginPath();x.moveTo(P[0][0],P[0][1]);for(let a=0;a<P.length-1;a++){const q=[P[Math.max(0,a-1)],P[a],P[a+1],P[Math.min(P.length-1,a+2)]],w=P[a+1][0]-P[a][0],k=Math.min(1,w/60);x.bezierCurveTo(q[1][0]+w/4,q[1][1]+(q[2][1]-q[0][1])/9*k,q[2][0]-w/4,q[2][1]-(q[3][1]-q[1][1])/9*k,q[2][0],q[2][1])}x.stroke()};
  for(const[w,a]of[[22,.035],[14,.06],[8,.11],[3,.8]]){x.lineWidth=w;x.strokeStyle=`rgba(255,222,160,${a})`;path()}}
-function draw(x,d,base,t){            // t = Infinity: the finished constellation
+function draw(x,d,base,t,again){            // t = Infinity: the finished constellation
  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(base,0,0,1080,1000,0,0,1080,1000);x.globalCompositeOperation='lighter';
- const w=t===Infinity?1080:Math.max(0,Math.min(1080,d.X(t)));if(w>=1)x.drawImage(d.line,0,0,w,1000,0,0,w,1000);
+ const w=t===Infinity?1080:Math.max(0,Math.min(1080,d.X(t)));if(again){x.globalAlpha=.55;x.drawImage(d.line,0,0);x.globalAlpha=.45}if(w>=1)x.drawImage(d.line,0,0,w,1000,0,0,w,1000);x.globalAlpha=1;
  const put=(s,X,Y,k)=>{const r=84*k;x.drawImage(s,X-r,Y-r,2*r,2*r)};
- for(const[X,Y,s,f]of d.P)t>=s?put(star(f),X,Y,1+(t===Infinity?0:.75*Math.exp(-(t-s)*2.4))):put(star(-1),X,Y,.5);x.globalCompositeOperation='source-over'}
+ for(const[X,Y,s,f]of d.P)again&&t<s?put(star(f),X,Y,1):t>=s?put(star(f),X,Y,1+(t===Infinity?0:.75*Math.exp(-(t-s)*2.4))):put(star(-1),X,Y,.5);x.globalCompositeOperation='source-over'}
 // ---- sound
 let ctx,out,live=[];const buf={},raw={};
 const bytes=n=>raw[n]||(raw[n]=fetch(`sound/${n}.mp3`).then(r=>{if(!r.ok)throw Error(n);return r.arrayBuffer()}).catch(e=>{delete raw[n];throw e}));
 const get=n=>buf[n]||(buf[n]=bytes(n).then(a=>new Promise((k,x)=>ctx.decodeAudioData(a.slice(0),k,x))).then(b=>{const c=b.getChannelData(0),m=Math.floor(.4*b.sampleRate);let i=0;while(i<m&&Math.abs(c[i])<.25)i++;return{b,o:i<m?i/b.sampleRate-.1:0}}).catch(e=>{delete buf[n];throw e}));
 const need=d=>[...new Set([...d.acts.map(a=>'w'+(a>>1)+'ab'[a&1]),...(d.acts.length?[]:['w9a']),...d.loops.concat(d.notes).map(n=>file(d,n)[0])])];
-function plan(d){            // every note that sounds: [time, file, slot, loudness, speed]
- const r=d.notes.map(n=>[n.t,...file(d,n),.52,1]),a=d.acts.length?d.acts.map(v=>v>>1):[9],ks=[...new Set(a.map(i=>[0,1,3,7,9].includes(i)?0:1))],v=.28*(4/Math.max(4,d.loops.length))**.4;
- for(const n of d.loops)for(let k=0;k<12;k++){const c=k*4+n.t/3,t=c-d.pos%4;if(t<0||t>d.T-1)continue;const bar=Math.floor((d.pos+t+.01)/2)%16;let ch=HARM[ks[0]][bar];if(ks[1]!==undefined)ch=ch.filter(x=>HARM[ks[1]][bar].includes(x));
-  const m=N[n.f][n.i],st=[0,-1,1,-2,2,-3,3].find(q=>ch.includes((m+q+12)%12))||0;r.push([t,...file(d,n),v,2**(st/12)])}return r}
-function stop(){for(const s of live)try{s.stop()}catch(e){}live=[]}
+let timer=0,g0=null;
+// the melody turns round for ever: a lap is 4 or 8 bars (8 or 16 s), the world underneath never stops, the last notes ring into the next lap
+const lap=d=>d.L||(d.L=8*Math.ceil((d.notes[d.notes.length-1].t+.4)/8));
+function chord(d,n,at){const a=d.acts.length?d.acts.map(v=>v>>1):[9],ks=[...new Set(a.map(i=>[0,1,3,7,9].includes(i)?0:1))],bar=Math.floor((d.pos+at+.01)/2)%16;let ch=HARM[ks[0]][bar];if(ks[1]!==undefined)ch=ch.filter(x=>HARM[ks[1]][bar].includes(x));
+ const m=N[n.f][n.i];return 2**(([0,-1,1,-2,2,-3,3].find(q=>ch.includes((m+q+12)%12))||0)/12)}
+function between(d,a,b){const r=[],L=lap(d),v=.28*(4/Math.max(4,d.loops.length))**.4;
+ for(const n of d.notes)for(let k=Math.max(0,Math.ceil((a-n.t)/L));n.t+k*L<b;k++)r.push([n.t+k*L,...file(d,n),.52,1]);
+ for(const n of d.loops){const o=n.t/3-d.pos%4;for(let k=Math.max(0,Math.ceil((Math.max(a,0)-o)/4));o+k*4<b;k++){const t=o+k*4;if(t>=a&&t>=0)r.push([t,...file(d,n),v,chord(d,n,t)])}}return r}
+function stop(){turn++;clearInterval(timer);if(g0&&ctx){const g=g0,l=live,t=ctx.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.09);setTimeout(()=>{for(const s of l)try{s.stop()}catch(e){}},600)}live=[];g0=null}
 async function play(d){const b={};await Promise.all(need(d).map(async n=>b[n]=await get(n)));stop();
- const t0=ctx.currentTime+.12,g0=ctx.createGain(),src=(n,at,off,len,v,sp,loop)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b[n].b;s.playbackRate.value=sp;g.gain.value=v;s.connect(g).connect(g0);if(loop){s.loop=true;s.loopStart=b[n].o+.5;s.loopEnd=b[n].o+32.5;s.start(at,b[n].o+.5+off)}else s.start(at,Math.max(0,b[n].o+.5+off),len);live.push(s);return s};
- g0.gain.setValueAtTime(0,t0);g0.gain.linearRampToValueAtTime(1,t0+.1);g0.gain.setValueAtTime(1,t0+d.T-1.8);g0.gain.linearRampToValueAtTime(0,t0+d.T);g0.connect(out);
- (d.acts.length?d.acts.map((a,j)=>['w'+(a>>1)+'ab'[a&1],[.475,.29,.20][j]]):[['w9a',.215]]).forEach(([n,v])=>src(n,t0,d.pos,0,v,1,true).stop(t0+d.T+.05));
- for(const[t,n,k,v,sp]of plan(d))src(n,t0+t,2.9*k,2.8,v,sp);return t0}
+ const t0=ctx.currentTime+.12,G=g0=ctx.createGain();G.gain.setValueAtTime(0,t0);G.gain.linearRampToValueAtTime(1,t0+.1);G.connect(out);
+ const src=(n,at,off,len,v,sp,loop)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b[n].b;s.playbackRate.value=sp;g.gain.value=v;s.connect(g).connect(G);if(loop){s.loop=true;s.loopStart=b[n].o+.5;s.loopEnd=b[n].o+32.5;s.start(at,b[n].o+.5+off)}else s.start(at,Math.max(0,b[n].o+.5+off),len);live.push(s);s.onended=()=>{const i=live.indexOf(s);if(i>=0)live.splice(i,1)}};
+ (d.acts.length?d.acts.map((a,j)=>['w'+(a>>1)+'ab'[a&1],[.475,.29,.20][j]]):[['w9a',.215]]).forEach(([n,v])=>src(n,t0,d.pos,0,v,1,true));
+ let done=0;const more=()=>{const to=ctx.currentTime-t0+4;if(to>done){for(const[t,n,k,v,sp]of between(d,done,to))src(n,Math.max(t0+t,ctx.currentTime),2.9*k,2.8,v,sp);done=to}};more();timer=setInterval(more,700);return t0}
+// the music of one world under its film: the whole 32 s of the tower, round and round, apart from the picture
+const LU=[-11.7,-11.6,-12.2,-12.1,-12.9,-12.2,-12.7,-12.6,-11.9,-11.8];let turn=0;
+async function world(i){const me=++turn,v=10**((-16-LU[i])/20)/.85,n='w'+i+'a',q=await get(n);if(me!==turn)return false;stop();turn=me;const t=ctx.currentTime+.05,G=g0=ctx.createGain(),s=ctx.createBufferSource();G.gain.setValueAtTime(0,t);G.gain.linearRampToValueAtTime(v,t+.03);s.buffer=q.b;s.loop=true;s.loopStart=q.o+.5;s.loopEnd=q.o+32.5;s.connect(G).connect(out);s.start(t,q.o+16.5);live.push(s);return true}
 function unlock(){if(!ctx){ctx=new(window.AudioContext||webkitAudioContext);out=ctx.createGain();out.gain.value=.85;const c=ctx.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=6;out.connect(c).connect(ctx.destination)}try{navigator.audioSession.type='playback'}catch(e){}return ctx.resume()}
 const warm=d=>need(d).forEach(n=>bytes(n).catch(()=>{}));            // the sound comes while the card is being looked at
-window.Melody={warm,decode,layout,draw,play,stop,unlock,plan,now:()=>ctx.currentTime,_out:()=>out,_ctx:()=>ctx,_buf:buf};
+window.Melody={warm,decode,layout,draw,play,stop,unlock,between,lap,world,bytes,now:()=>ctx.currentTime,_out:()=>out,_ctx:()=>ctx,_buf:buf};
 })();
