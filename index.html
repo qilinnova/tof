@@ -27,7 +27,7 @@ const send=(f)=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.
 async function melody(d,me){            // Music Mode: the visitor's own melody, drawn as a constellation (melody.js)
  const t=T[d.l],m=$('m');document.documentElement.lang=d.l==='z'?'zh-Hant':'en';
  m.innerHTML=`<canvas id="cv" width="1080" height="1920" role="img" aria-label="Tower of Frames — ${d.l==='z'?'你的旋律':'Your Melody'}"></canvas><p id="h" aria-live="polite">${t.mh}</p><div class="row"><button class="main" id="pl">♪ ${t.mp}</button></div><div class="row" style="margin-top:12px"><button id="sv">${t.sp}</button><button id="sh" hidden>${t.r}</button></div><footer>${t.mk}<br>${t.f}<br><small>印章 Seal script: 崇羲篆體 (CC BY-ND 3.0 TW)</small></footer>`;scrollTo(0,0);
- const base=await stamped(`cards/M${d.l}.jpg?3`,d.hhmm,true);if(me!==turn)return;
+ const base=await stamped(`cards/M${d.l}.jpg?4`,d.hhmm,true);if(me!==turn)return;
  const c=$('cv'),x=c.getContext('2d');Melody.warm(d);Melody.layout(d);x.drawImage(base,0,0);Melody.draw(x,d,base,Infinity);
  const full=document.createElement('canvas');full.width=1080;full.height=1920;full.getContext('2d').drawImage(c,0,0);
  const f=new File([await new Promise(k=>full.toBlob(k,'image/jpeg',.92))],'Tower_of_Frames_melody.jpg',{type:'image/jpeg'});if(me!==turn)return;
@@ -43,8 +43,8 @@ async function show(){
  const me=++turn;Melody.stop();const d=Melody.decode(location.hash);if(d)return melody(d,me);
  const q=/^#?(10|[1-9])([ez])([01]\d[0-5]\d|2[0-3][0-5]\d)?$/.exec(location.hash),m=$('m');
  if(!q){const l=/^zh/i.test(navigator.language)?'z':'e';document.documentElement.lang=l==='z'?'zh-Hant':'en';
-  m.innerHTML='<h1>Tower of Frames</h1><div class="grid">'+A[l].map((n,i)=>`<a href="#${i+1}${l}"><img src="cards/${i+1}${l}.jpg?3" alt="${n}" width="1080" height="1920" loading="lazy"></a>`).join('')+'</div><footer>'+T[l].g+'</footer>';return}
- const n=+q[1],l=q[2],t=T[l],pic=`cards/${n}${l}.jpg?3`,film=`film/${n}${l}.mp4?3`,name=`Tower_of_Frames_${n}`;document.documentElement.lang=l==='z'?'zh-Hant':'en';
+  m.innerHTML='<h1>Tower of Frames</h1><div class="grid">'+A[l].map((n,i)=>`<a href="#${i+1}${l}"><img src="cards/${i+1}${l}.jpg?4" alt="${n}" width="1080" height="1920" loading="lazy"></a>`).join('')+'</div><footer>'+T[l].g+'</footer>';return}
+ const n=+q[1],l=q[2],t=T[l],pic=`cards/${n}${l}.jpg?4`,film=`film/${n}${l}.mp4?4`,name=`Tower_of_Frames_${n}`;document.documentElement.lang=l==='z'?'zh-Hant':'en';
  m.innerHTML=`<div class="tabs"><button id="tp" aria-pressed="true">${t.p}</button><button id="tv" aria-pressed="false">♪ ${t.v}</button></div><img id="im" src="${pic}" alt="Tower of Frames — ${A[l][n-1]}" width="1080" height="1920"><video id="vd" hidden playsinline loop muted preload="none" poster="${pic}"></video><p id="h">${t.h}</p><div class="row"><button class="main" id="sv">${t.sp}</button><button id="sh" hidden>${t.r}</button></div><footer>${t.f}<br><small>印章 Seal script: 崇羲篆體 (CC BY-ND 3.0 TW)</small></footer>`;scrollTo(0,0);
  let mode='p',ready=q[3]?stamped(pic,q[3]).then(u=>{if(me===turn)$('im').src=u}).catch(()=>{}):Promise.resolve(),files={};
  const share=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]}));
